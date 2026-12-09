@@ -1,0 +1,39 @@
+name: Update JRN articles
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # daily, 06:00 UTC
+  workflow_dispatch: # allows a manual run from the Actions tab
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch articles from JRN
+        run: python3 scripts/fetch_jrn_articles.py
+
+      - name: Commit if changed and rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- _data/jrn_articles.json; then
+            echo "No new articles."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add _data/jrn_articles.json
+          git commit -m "Update JRN articles"
+          git push
+          # Pushes made with the workflow token don't always trigger a Pages build, so request one.
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request failed; the next push will rebuild."

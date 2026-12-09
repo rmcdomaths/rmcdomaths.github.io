@@ -10,7 +10,7 @@ redirect_from:
 
 About me
 ---
-I am a PhD candidate in Applied Mathematics at the University of Oxford. From September 2023 to May 2024, I was a Visiting Fellow at the Kenneth C. Griffin Graduate School of Arts and Sciences at Harvard University, supported by the [Kennedy Memorial Trust](https://www.kennedytrust.org.uk/).
+I am a PhD candidate in Applied Mathematics at the University of Oxford. From September 2023 to May 2024, I was a Visiting Fellow at the Kenneth C. Griffin Graduate School of Arts and Sciences at Harvard University, supported by the [Kennedy Memorial Trust](https://www.kennedytrust.org.uk/). In late 2026, I was a Policy Fellow in the UK Houses of Parliament, where I wrote about the use of [AI in drug discovery](https://post.parliament.uk/approved-work-ai-models-in-drug-discovery-how-ai-models-used-to-design-and-develop-new-molecules-and-treatments-are-evaluated-and-regulated-in-the-uk/).
 
 Background
 ---

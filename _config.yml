@@ -145,6 +145,7 @@ exclude:
   - package.json
   - tmp
   - vendor
+  - scripts
 keep_files:
   - .git
   - .svn

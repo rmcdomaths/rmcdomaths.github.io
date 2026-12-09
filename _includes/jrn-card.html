@@ -1,0 +1,5 @@
+<a class="jrn-card" href="{{ include.article.url }}" target="_blank" rel="noopener">
+  {% if include.article.image %}<img src="{{ include.article.image }}" alt="" loading="lazy">{% endif %}
+  <h4>{{ include.article.title }}</h4>
+  <p>{{ include.article.excerpt }}</p>
+</a>

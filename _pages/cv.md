@@ -23,6 +23,7 @@ Awards
 
 Work experience
 ======
+* Policy Fellow, Parliamentary Office of Science and Technology (POST)
 * Mathematical Consultant, Smith Institute, Oxford, United Kingdom
 * Research Assistant, Sciences Po University, Paris, France
 * English Language Assistant, British Council, Canton of Jura, Switzerland
