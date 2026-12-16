@@ -19,7 +19,7 @@
      startWith - which scoring the page opens with: "old" or "new"
    -------------------------------------------------------------------------- */
 var SCORING_SWITCH = {
-  startWith: "old",
+  startWith: "new",
   oldLabel: "Old scoring",
   newLabel: "New scoring"
 };
@@ -106,7 +106,7 @@ var DISCIPLINES = [
       description: "200m freestyle swim on a 25m course (8 lengths).",
       scoring: [
         "Par: 2:30 = 1,000 points.",
-        "Each 0.2 s faster or slower: ±4 points (20 per second)."
+        "Each second faster or slower: ±20 points."
       ]
     },
     new: {
@@ -119,7 +119,7 @@ var DISCIPLINES = [
       description: "100m freestyle swim on a 25m course (4 lengths).",
       scoring: [
         "Par: 1:10 = 250 points.",
-        "Each 0.2 s faster or slower: ±1 point."
+        "Each second faster or slower: ±5 points."
       ]
     }
   },
@@ -138,7 +138,7 @@ var DISCIPLINES = [
       description: "70m course containing 8 obstacles.",
       scoring: [
         "Par: 1:05 = 1,000 points.",
-        "Each 1/3 s faster or slower: ±4 points (12 per second).",
+        "Each second faster or slower: ±12 points.",
         "Completing the course scores at least 320 points."
       ]
     },
@@ -153,7 +153,7 @@ var DISCIPLINES = [
       description: "70m course containing 8 obstacles.",
       scoring: [
         "Par: 1:05 = 250 points.",
-        "Each 1/3 s faster or slower: ±1 point.",
+        "Each second faster or slower: ±3 points.",
         "Completing the course scores at least 80 points (8 obstacles × 10)."
       ]
     }
