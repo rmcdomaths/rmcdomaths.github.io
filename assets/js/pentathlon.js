@@ -30,7 +30,7 @@ var SCORING_SWITCH = {
    always matches the green rows in the tables.
    -------------------------------------------------------------------------- */
 var STANDARDS = {
-  halfBlue: { label: "Half blue", old: 4600, new: 1150 },
+  halfBlue: { label: "Half blue", old: 4700, new: 1175 },
   fullBlue: { label: "Full blue", old: 5200, new: 1300 }
 };
 
