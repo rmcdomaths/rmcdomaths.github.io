@@ -12,13 +12,26 @@
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
+   OLD AND NEW SCORING
+   Each discipline, and the standards below, has two sets of rules: `old`
+   and `new`. The switch at the top of the calculator chooses which is used.
+   Switching clears everything entered (except the title box).
+     startWith - which scoring the page opens with: "old" or "new"
+   -------------------------------------------------------------------------- */
+var SCORING_SWITCH = {
+  startWith: "old",
+  oldLabel: "Old scoring",
+  newLabel: "New scoring"
+};
+
+/* --------------------------------------------------------------------------
    SCORE STANDARDS (whole-competition totals)
    Par is not set here: it is the sum of each discipline's par points, so it
    always matches the green rows in the tables.
    -------------------------------------------------------------------------- */
 var STANDARDS = {
-  halfBlue: { label: "Half blue", points: 4600 },
-  fullBlue: { label: "Full blue", points: 5200 }
+  halfBlue: { label: "Half blue", old: 4600, new: 1150 },
+  fullBlue: { label: "Full blue", old: 5200, new: 1300 }
 };
 
 /* --------------------------------------------------------------------------
@@ -28,6 +41,7 @@ var STANDARDS = {
      measure   - column heading for the performance
      format    - how a performance is displayed: "percent" or "time"
                  (times are stored in seconds and shown as m:ss)
+   and then, separately for `old` and `new` scoring:
      range     - the rows shown in the table: from (top row) to (last row)
                  in steps of `step`. Change these to show more or fewer rows.
                  Below the last row there is always a box to type in any
@@ -46,83 +60,135 @@ var DISCIPLINES = [
     name: "Fencing",
     measure: "Hits",
     format: "percent",
-    range: { from: 100, to: 5, step: 5 },        // 100% down to 5%, every 5%
-    par: 70,                                      // 70% hits
-    // Conversion: 70% hits scores 1000 points.
-    //             Each 1% of hits is worth 7.2 points (36 points per 5%).
-    //             points = 1000 + 7.2 × (hits% − 70)
-    //             Exception: 0 hits scores 0 points.
-    toPoints: function (hitsPercent) {
-      if (hitsPercent === 0) return 0;
-      return 1000 + 7.2 * (hitsPercent - 70);
+    old: {
+      range: { from: 100, to: 5, step: 5 },      // 100% down to 5%, every 5%
+      par: 70,                                    // 70% hits
+      // points = 1000 + 7.2 × (hits% − 70); 0 hits scores 0.
+      toPoints: function (hitsPercent) {
+        if (hitsPercent === 0) return 0;
+        return 1000 + 7.2 * (hitsPercent - 70);
+      },
+      description: "Each athlete fences each other athlete.",
+      scoring: [
+        "Par: 70% of possible hits = 1,000 points.",
+        "Each 5% above or below par: ±36 points.",
+        "0 hits scores 0 points."
+      ]
     },
-    description: "Each athlete fences each other athlete.",
-    scoring: [
-      "Par: 70% of possible hits = 1,000 points.",
-      "Each 5% above or below par: ±36 points.",
-      "0 hits scores 0 points."
-    ]
+    new: {
+      range: { from: 100, to: 5, step: 5 },      // 100% down to 5%, every 5%
+      par: 70,                                    // 70% hits
+      // points = 250 + 1.8 × (hits% − 70); 0 hits scores 0.
+      toPoints: function (hitsPercent) {
+        if (hitsPercent === 0) return 0;
+        return 250 + 1.8 * (hitsPercent - 70);
+      },
+      description: "Each athlete fences each other athlete.",
+      scoring: [
+        "Par: 70% of possible hits = 250 points.",
+        "Each 5% above or below par: ±9 points.",
+        "0 hits scores 0 points."
+      ]
+    }
   },
   {
     id: "swimming",
     name: "Swimming",
     measure: "Time",
     format: "time",
-    range: { from: 58, to: 115, step: 3 },       // 0:58 to 1:55, every 3 seconds
-    par: 70,                                      // 1:10
-    // Conversion: a time of 1:10 (70 s) scores 1000 points.
-    //             Each second faster gains 20 points; each second slower loses 20.
-    //             points = 1000 + 20 × (70 − seconds)
-    toPoints: function (seconds) {
-      return 1000 + 20 * (70 - seconds);
+    old: {
+      range: { from: 120, to: 195, step: 5 },    // 2:00 to 3:15, every 5 seconds
+      par: 150,                                   // 2:30
+      // points = 1000 + 20 × (150 − seconds), i.e. ±4 points per 0.2 s
+      toPoints: function (seconds) {
+        return 1000 + 20 * (150 - seconds);
+      },
+      description: "200m freestyle swim on a 25m course (8 lengths).",
+      scoring: [
+        "Par: 2:30 = 1,000 points.",
+        "Each 0.2 s faster or slower: ±4 points (20 per second)."
+      ]
     },
-    description: "100m freestyle swim on a 25m course (4 lengths).",
-    scoring: [
-      "Par: 1:10 = 1,000 points.",
-      "Each 0.2 s faster or slower: ±4 points (20 per second)."
-    ]
+    new: {
+      range: { from: 58, to: 115, step: 3 },     // 0:58 to 1:55, every 3 seconds
+      par: 70,                                    // 1:10
+      // points = 250 + 5 × (70 − seconds), i.e. ±1 point per 0.2 s
+      toPoints: function (seconds) {
+        return 250 + 5 * (70 - seconds);
+      },
+      description: "100m freestyle swim on a 25m course (4 lengths).",
+      scoring: [
+        "Par: 1:10 = 250 points.",
+        "Each 0.2 s faster or slower: ±1 point."
+      ]
+    }
   },
   {
     id: "ocr",
     name: "OCR",
     measure: "Time",
     format: "time",
-    range: { from: 29, to: 67, step: 2 },        // 0:29 to 1:07, every 2 seconds
-    par: 65,                                      // 1:05
-    // Conversion: a time of 1:05 (65 s) scores 1000 points.
-    //             Each second faster gains 12 points; each second slower loses 12.
-    //             points = 1000 + 12 × (65 − seconds)
-    //             A completed course always scores at least 320 points
-    //             (8 obstacles × 40 points), so the score is the larger of the two.
-    toPoints: function (seconds) {
-      return Math.max(320, 1000 + 12 * (65 - seconds));
+    old: {
+      range: { from: 29, to: 67, step: 2 },      // 0:29 to 1:07, every 2 seconds
+      par: 65,                                    // 1:05
+      // points = 1000 + 12 × (65 − seconds), but at least 320 (8 obstacles × 40)
+      toPoints: function (seconds) {
+        return Math.max(320, 1000 + 12 * (65 - seconds));
+      },
+      description: "70m course containing 8 obstacles.",
+      scoring: [
+        "Par: 1:05 = 1,000 points.",
+        "Each 1/3 s faster or slower: ±4 points (12 per second).",
+        "Completing the course scores at least 320 points."
+      ]
     },
-    description: "70m course containing 8 obstacles.",
-    scoring: [
-      "Par: 1:05 = 1,000 points.",
-      "Each 1/3 s faster or slower: ±4 points (12 per second).",
-      "Completing the course scores at least 320 points."
-    ]
+    new: {
+      range: { from: 29, to: 67, step: 2 },      // 0:29 to 1:07, every 2 seconds
+      par: 65,                                    // 1:05
+      // points = 250 + 3 × (65 − seconds), i.e. ±1 point per 1/3 s,
+      // but at least 80 (8 obstacles × 10)
+      toPoints: function (seconds) {
+        return Math.max(80, 250 + 3 * (65 - seconds));
+      },
+      description: "70m course containing 8 obstacles.",
+      scoring: [
+        "Par: 1:05 = 250 points.",
+        "Each 1/3 s faster or slower: ±1 point.",
+        "Completing the course scores at least 80 points (8 obstacles × 10)."
+      ]
+    }
   },
   {
     id: "laser-run",
     name: "Laser Run",
     measure: "Time",
     format: "time",
-    range: { from: 665, to: 950, step: 15 },     // 11:05 to 15:50, every 15 seconds
-    par: 800,                                     // 13:20
-    // Conversion: a time of 13:20 (800 s) scores 2000 points.
-    //             Each second faster gains 4 points (40 points per 10 s);
-    //             each second slower loses 4.
-    //             points = 2000 + 4 × (800 − seconds)
-    toPoints: function (seconds) {
-      return 2000 + 4 * (800 - seconds);
+    old: {
+      range: { from: 665, to: 950, step: 15 },   // 11:05 to 15:50, every 15 seconds
+      par: 800,                                   // 13:20
+      // points = 2000 + 4 × (800 − seconds)
+      toPoints: function (seconds) {
+        return 2000 + 4 * (800 - seconds);
+      },
+      description: "4 shoots and 5 600m runs (athletes time out after 50s in the shoot).",
+      scoring: [
+        "Par: 13:20 = 2,000 points.",
+        "Each second faster or slower: ±4 points."
+      ]
     },
-    description: "5 shoots and 5 600m runs (athletes time out after 50s in the shoot).",
-    scoring: [
-      "Par: 13:20 = 2,000 points.",
-      "Each second faster or slower: ±4 points."
-    ]
+    new: {
+      range: { from: 665, to: 950, step: 15 },   // 11:05 to 15:50, every 15 seconds
+      par: 800,                                   // 13:20
+      // points = 500 + (800 − seconds)
+      toPoints: function (seconds) {
+        return 500 + (800 - seconds);
+      },
+      description: "5 shoots and 5 600m runs (athletes time out after 50s in the shoot).",
+      scoring: [
+        "Par: 13:20 = 500 points.",
+        "Each second faster or slower: ±1 point."
+      ]
+    }
   }
 ];
 
@@ -187,9 +253,12 @@ var SCREENSHOT = {
   var selected = {};
   ENTRY_COLUMNS.forEach(function (col) { selected[col.id] = {}; });
 
-  // Points for a performance: whole numbers, never negative.
+  // "old" or "new": which scoring is showing.
+  var scoring = SCORING_SWITCH.startWith === "new" ? "new" : "old";
+
+  // Points for a performance under the chosen scoring: whole numbers, never negative.
   function points(d, value) {
-    return Math.max(0, Math.round(d.toPoints(value)));
+    return Math.max(0, Math.round(d[scoring].toPoints(value)));
   }
 
   // 80 -> "80%", or 68 -> "1:08"
@@ -238,17 +307,26 @@ var SCREENSHOT = {
     return d.format === "percent" ? text.replace(/\s*%?$/, "%") : text;
   }
 
-  var parTotal = 0;
-  DISCIPLINES.forEach(function (d) { parTotal += points(d, d.par); });
+  // Par for the whole competition: the sum of each discipline's par points.
+  function parTotal() {
+    var total = 0;
+    DISCIPLINES.forEach(function (d) { total += points(d, d[scoring].par); });
+    return total;
+  }
 
   /* ---------- build the page as an HTML string ---------- */
 
-  // Top line: title box, and the save-as-image button (left out of the image).
+  // Top line: title box, the old/new scoring switch and the save-as-image
+  // button (the switch and button are left out of the image).
   var html = '<div class="pent-header">' +
              '<input type="text" class="pent-title" placeholder="' + TITLE_BOX.placeholder + '"' +
              ' aria-label="' + TITLE_BOX.placeholder + '">' +
-             '<div class="pent-toolbar"><button type="button" class="pent-save">' + SCREENSHOT.buttonLabel +
-             '</button></div></div>';
+             '<div class="pent-toolbar">' +
+             '<div class="pent-switch" role="group" aria-label="Scoring">' +
+             '<button type="button" class="pent-switch-option" data-scoring="old">' + SCORING_SWITCH.oldLabel + '</button>' +
+             '<button type="button" class="pent-switch-option" data-scoring="new">' + SCORING_SWITCH.newLabel + '</button>' +
+             '</div>' +
+             '<button type="button" class="pent-save">' + SCREENSHOT.buttonLabel + '</button></div></div>';
 
   html += '<div class="pent-summary">';
 
@@ -278,66 +356,88 @@ var SCREENSHOT = {
   html += '</div>';
 
   // Right: standards, highest points at the top.
+  // Each standard's points are filled in by update(), as they depend on the scoring.
   var standards = [
-    { label: STANDARDS.halfBlue.label, points: STANDARDS.halfBlue.points, className: "pent-box-half" },
-    { label: "Par",                    points: parTotal,                  className: "pent-box-par" },
-    { label: STANDARDS.fullBlue.label, points: STANDARDS.fullBlue.points, className: "pent-box-full" }
+    { id: "half", label: STANDARDS.halfBlue.label, points: function () { return STANDARDS.halfBlue[scoring]; } },
+    { id: "par",  label: "Par",                    points: parTotal },
+    { id: "full", label: STANDARDS.fullBlue.label, points: function () { return STANDARDS.fullBlue[scoring]; } }
   ];
-  standards.sort(function (a, b) { return b.points - a.points; });
+  standards.sort(function (a, b) { return b.points() - a.points(); });
   html += '<div class="pent-boxes">';
   standards.forEach(function (s) {
-    html += '<div class="pent-box ' + s.className + '"><div class="pent-box-label">' + s.label +
-            '</div><div class="pent-box-value">' + s.points + '</div></div>';
+    html += '<div class="pent-box pent-box-' + s.id + '"><div class="pent-box-label">' + s.label +
+            '</div><div class="pent-box-value" id="pent-standard-' + s.id + '"></div></div>';
   });
   html += '</div></div>';
 
-  // One table per discipline, side by side.
-  html += '<div class="pent-grid">';
-  DISCIPLINES.forEach(function (d) {
-    html += '<section class="pent-card"><h3>' + d.name + '</h3>' +
-            '<table class="pent-table"><thead><tr><th>' + d.measure + '</th><th class="pent-num">Points</th>';
-    ENTRY_COLUMNS.forEach(function (col) { html += '<th class="pent-pick">' + col.label + '</th>'; });
-    html += '</tr></thead><tbody>';
-    rangeValues(d.range).forEach(function (value) {
-      html += '<tr' + (value === d.par ? ' class="pent-par-row"' : '') + '>' +
-              '<td>' + formatPerformance(d, value) + '</td>' +
-              '<td class="pent-num">' + points(d, value) + '</td>';
-      ENTRY_COLUMNS.forEach(function (col) {
-        html += '<td class="pent-pick"><button type="button" class="pent-dot pent-dot-' + col.id + '"' +
-                ' data-col="' + col.id + '" data-discipline="' + d.id + '" data-value="' + value + '"' +
-                ' aria-pressed="false" aria-label="' + col.label + ': ' + d.name + ' ' +
-                formatPerformance(d, value) + '"></button></td>';
-      });
-      html += '</tr>';
-    });
-
-    // Bottom row: type in your own performance.
-    var own = OWN_ENTRY[d.format];
-    html += '<tr class="pent-own-row"><td><input type="text" class="pent-own" id="pent-own-' + d.id + '"' +
-            ' placeholder="' + own.placeholder + '" title="' + own.help + '"' +
-            ' aria-label="' + d.name + ': your own ' + d.measure.toLowerCase() + '"></td>' +
-            '<td class="pent-num" id="pent-own-points-' + d.id + '">–</td>';
-    ENTRY_COLUMNS.forEach(function (col) {
-      html += '<td class="pent-pick"><button type="button" class="pent-dot pent-dot-' + col.id + '"' +
-              ' data-col="' + col.id + '" data-discipline="' + d.id + '" data-value="own"' +
-              ' aria-pressed="false" aria-label="' + col.label + ': ' + d.name + ' own entry"></button></td>';
-    });
-    html += '</tr></tbody></table>' +
-            '<p class="pent-help" id="pent-help-' + d.id + '" hidden>' + own.help + '</p>' +
-            '<div class="pent-explainer">' +
-            '<p class="pent-explainer-title">Description</p><p>' + d.description + '</p>' +
-            '<p class="pent-explainer-title">Scoring</p>';
-    d.scoring.forEach(function (line) { html += '<p>' + line + '</p>'; });
-    html += '</div></section>';
-  });
-  html += '</div>';
+  // The discipline tables go here; they are built by gridHtml() below.
+  html += '<div class="pent-grid" id="pent-grid"></div>';
 
   root.innerHTML = html;
+  var grid = document.getElementById("pent-grid");
+  grid.innerHTML = gridHtml();
+
+  // One table per discipline, side by side, for the chosen scoring.
+  // Rebuilt from scratch when the scoring is switched.
+  function gridHtml() {
+    var html = '';
+    DISCIPLINES.forEach(function (d) {
+      var rules = d[scoring];
+      html += '<section class="pent-card"><h3>' + d.name + '</h3>' +
+              '<table class="pent-table"><thead><tr><th>' + d.measure + '</th><th class="pent-num">Points</th>';
+      ENTRY_COLUMNS.forEach(function (col) { html += '<th class="pent-pick">' + col.label + '</th>'; });
+      html += '</tr></thead><tbody>';
+      rangeValues(rules.range).forEach(function (value) {
+        html += '<tr' + (value === rules.par ? ' class="pent-par-row"' : '') + '>' +
+                '<td>' + formatPerformance(d, value) + '</td>' +
+                '<td class="pent-num">' + points(d, value) + '</td>';
+        ENTRY_COLUMNS.forEach(function (col) {
+          html += '<td class="pent-pick"><button type="button" class="pent-dot pent-dot-' + col.id + '"' +
+                  ' data-col="' + col.id + '" data-discipline="' + d.id + '" data-value="' + value + '"' +
+                  ' aria-pressed="false" aria-label="' + col.label + ': ' + d.name + ' ' +
+                  formatPerformance(d, value) + '"></button></td>';
+        });
+        html += '</tr>';
+      });
+
+      // Bottom row: type in your own performance.
+      var own = OWN_ENTRY[d.format];
+      html += '<tr class="pent-own-row"><td><input type="text" class="pent-own" id="pent-own-' + d.id + '"' +
+              ' placeholder="' + own.placeholder + '" title="' + own.help + '"' +
+              ' aria-label="' + d.name + ': your own ' + d.measure.toLowerCase() + '"></td>' +
+              '<td class="pent-num" id="pent-own-points-' + d.id + '">–</td>';
+      ENTRY_COLUMNS.forEach(function (col) {
+        html += '<td class="pent-pick"><button type="button" class="pent-dot pent-dot-' + col.id + '"' +
+                ' data-col="' + col.id + '" data-discipline="' + d.id + '" data-value="own"' +
+                ' aria-pressed="false" aria-label="' + col.label + ': ' + d.name + ' own entry"></button></td>';
+      });
+      html += '</tr></tbody></table>' +
+              '<p class="pent-help" id="pent-help-' + d.id + '" hidden>' + own.help + '</p>' +
+              '<div class="pent-explainer">' +
+              '<p class="pent-explainer-title">Description</p><p>' + rules.description + '</p>' +
+              '<p class="pent-explainer-title">Scoring</p>';
+      rules.scoring.forEach(function (line) { html += '<p>' + line + '</p>'; });
+      html += '</div></section>';
+    });
+    return html;
+  }
+
+  // Switch between old and new scoring: everything entered is cleared
+  // (the title box is kept) and the tables are rebuilt.
+  function switchScoring(newScoring) {
+    if (newScoring === scoring) return;
+    scoring = newScoring;
+    ENTRY_COLUMNS.forEach(function (col) { selected[col.id] = {}; });
+    grid.innerHTML = gridHtml();
+    update();
+  }
 
   /* ---------- clicking a button ---------- */
 
   root.addEventListener("click", function (event) {
     if (event.target.closest(".pent-save")) { saveImage(); return; }
+    var option = event.target.closest(".pent-switch-option");
+    if (option) { switchScoring(option.dataset.scoring); return; }
     var btn = event.target.closest(".pent-dot");
     if (!btn) return;
     var col = btn.dataset.col, id = btn.dataset.discipline, key = btn.dataset.value;
@@ -394,6 +494,22 @@ var SCREENSHOT = {
   /* ---------- recalculate totals and highlights ---------- */
 
   function update() {
+    // Old/new scoring switch.
+    root.querySelectorAll(".pent-switch-option").forEach(function (option) {
+      option.setAttribute("aria-pressed", option.dataset.scoring === scoring ? "true" : "false");
+    });
+
+    // Standards boxes.
+    standards.forEach(function (s) {
+      document.getElementById("pent-standard-" + s.id).textContent = s.points();
+    });
+
+    // Text above the calculator (in _pages/pentathlon.md): anything marked
+    // data-pent-scoring="old" or "new" is shown only for that scoring.
+    document.querySelectorAll("[data-pent-scoring]").forEach(function (el) {
+      el.hidden = el.dataset.pentScoring !== scoring;
+    });
+
     // Own-entry rows: points, or the error text and format help.
     DISCIPLINES.forEach(function (d) {
       var value = readOwnEntry(d);
@@ -428,4 +544,6 @@ var SCREENSHOT = {
       btn.closest("tr").classList.toggle("pent-selected-" + btn.dataset.col, on);
     });
   }
+
+  update();
 })();
