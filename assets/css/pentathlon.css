@@ -6,8 +6,9 @@
 /* --------------------------------------------------------------------------
    COLOURS - change these to restyle the calculator
    -------------------------------------------------------------------------- */
-#pentathlon-calculator {
-  --pent-par: #d6f0d6;            /* par rows and par box (green) */
+#pentathlon-calculator,
+.pent-switches {                  /* the switches sit outside the calculator, in the intro */
+  --pent-par: #d6f0d6;           /* par rows and par box (green) */
   --pent-par-strong: #2e7d32;     /* par box accent */
   --pent-half-blue: #8ec9ee;      /* half blue box accent */
   --pent-full-blue: #0b3d91;      /* full blue box accent */
@@ -53,8 +54,9 @@
 }
 .pent-save:hover { background: #ececec; }
 
-/* Old/new scoring switch */
+/* Old/new scoring and men's/women's switches (in the intro, above the calculator) */
 .pent-toolbar { display: flex; gap: 0.5em; align-items: center; }
+.pent-switches { display: flex; flex-wrap: wrap; gap: 0.6em; margin: 0 0 1em; }
 .pent-switch { display: flex; }
 .pent-switch-option {
   font-size: 0.8em; cursor: pointer; padding: 0.3em 0.7em; white-space: nowrap;

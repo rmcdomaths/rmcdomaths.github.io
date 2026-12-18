@@ -25,13 +25,35 @@ var SCORING_SWITCH = {
 };
 
 /* --------------------------------------------------------------------------
+   MEN'S AND WOMEN'S
+   A second switch, next to the scoring one. The only difference is the blue
+   standards below; the event scoring is the same. Switching clears
+   everything entered (except the title box), as for the scoring switch.
+     startWith - which the page opens with: "men" or "women"
+   -------------------------------------------------------------------------- */
+var CATEGORY_SWITCH = {
+  startWith: "men",
+  menLabel: "Men's",
+  womenLabel: "Women's"
+};
+
+/* --------------------------------------------------------------------------
    SCORE STANDARDS (whole-competition totals)
+   For men and women, under old and new scoring (old = new × 4).
    Par is not set here: it is the sum of each discipline's par points, so it
    always matches the green rows in the tables.
    -------------------------------------------------------------------------- */
 var STANDARDS = {
-  halfBlue: { label: "Half blue", old: 4700, new: 1175 },
-  fullBlue: { label: "Full blue", old: 5200, new: 1300 }
+  halfBlue: {
+    label: "Half blue",
+    men:   { old: 4700, new: 1175 },
+    women: { old: 3560, new: 890 }
+  },
+  fullBlue: {
+    label: "Full blue",
+    men:   { old: 5200, new: 1300 },
+    women: { old: 4400, new: 1100 }
+  }
 };
 
 /* --------------------------------------------------------------------------
@@ -256,6 +278,9 @@ var SCREENSHOT = {
   // "old" or "new": which scoring is showing.
   var scoring = SCORING_SWITCH.startWith === "new" ? "new" : "old";
 
+  // "men" or "women": which blue standards are showing.
+  var category = CATEGORY_SWITCH.startWith === "women" ? "women" : "men";
+
   // Points for a performance under the chosen scoring: whole numbers, never negative.
   function points(d, value) {
     return Math.max(0, Math.round(d[scoring].toPoints(value)));
@@ -316,16 +341,30 @@ var SCREENSHOT = {
 
   /* ---------- build the page as an HTML string ---------- */
 
-  // Top line: title box, the old/new scoring switch and the save-as-image
-  // button (the switch and button are left out of the image).
-  var html = '<div class="pent-header">' +
+  // The old/new scoring and men's/women's switches. They go in the
+  // <div id="pent-switches"> in _pages/pentathlon.md (part-way through the
+  // intro), or at the top of the calculator if that isn't on the page.
+  function switchOption(name, value, label) {
+    return '<button type="button" class="pent-switch-option" data-switch="' + name + '" data-value="' + value + '">' +
+           label + '</button>';
+  }
+  var switchesHtml =
+    '<div class="pent-switch" role="group" aria-label="Scoring">' +
+    switchOption("scoring", "old", SCORING_SWITCH.oldLabel) +
+    switchOption("scoring", "new", SCORING_SWITCH.newLabel) +
+    '</div>' +
+    '<div class="pent-switch" role="group" aria-label="Men\'s or women\'s">' +
+    switchOption("category", "men", CATEGORY_SWITCH.menLabel) +
+    switchOption("category", "women", CATEGORY_SWITCH.womenLabel) +
+    '</div>';
+  var switchesBox = document.getElementById("pent-switches");
+
+  // Top line: title box and the save-as-image button (the button is left out of the image).
+  var html = (switchesBox ? '' : '<div class="pent-switches">' + switchesHtml + '</div>') +
+             '<div class="pent-header">' +
              '<input type="text" class="pent-title" placeholder="' + TITLE_BOX.placeholder + '"' +
              ' aria-label="' + TITLE_BOX.placeholder + '">' +
              '<div class="pent-toolbar">' +
-             '<div class="pent-switch" role="group" aria-label="Scoring">' +
-             '<button type="button" class="pent-switch-option" data-scoring="old">' + SCORING_SWITCH.oldLabel + '</button>' +
-             '<button type="button" class="pent-switch-option" data-scoring="new">' + SCORING_SWITCH.newLabel + '</button>' +
-             '</div>' +
              '<button type="button" class="pent-save">' + SCREENSHOT.buttonLabel + '</button></div></div>';
 
   html += '<div class="pent-summary">';
@@ -355,25 +394,24 @@ var SCREENSHOT = {
   });
   html += '</div>';
 
-  // Right: standards, highest points at the top.
-  // Each standard's points are filled in by update(), as they depend on the scoring.
+  // Right: standards, highest points at the top. Filled in by update(), as the
+  // points (and so the order) depend on the scoring and men's/women's.
   var standards = [
-    { id: "half", label: STANDARDS.halfBlue.label, points: function () { return STANDARDS.halfBlue[scoring]; } },
+    { id: "half", label: STANDARDS.halfBlue.label, points: function () { return STANDARDS.halfBlue[category][scoring]; } },
     { id: "par",  label: "Par",                    points: parTotal },
-    { id: "full", label: STANDARDS.fullBlue.label, points: function () { return STANDARDS.fullBlue[scoring]; } }
+    { id: "full", label: STANDARDS.fullBlue.label, points: function () { return STANDARDS.fullBlue[category][scoring]; } }
   ];
-  standards.sort(function (a, b) { return b.points() - a.points(); });
-  html += '<div class="pent-boxes">';
-  standards.forEach(function (s) {
-    html += '<div class="pent-box pent-box-' + s.id + '"><div class="pent-box-label">' + s.label +
-            '</div><div class="pent-box-value" id="pent-standard-' + s.id + '"></div></div>';
-  });
-  html += '</div></div>';
+  html += '<div class="pent-boxes" id="pent-standards"></div></div>';
 
   // The discipline tables go here; they are built by gridHtml() below.
   html += '<div class="pent-grid" id="pent-grid"></div>';
 
   root.innerHTML = html;
+  if (switchesBox) {
+    switchesBox.className = "pent-switches";
+    switchesBox.innerHTML = switchesHtml;
+  }
+  var switches = document.querySelectorAll(".pent-switch-option");
   var grid = document.getElementById("pent-grid");
   grid.innerHTML = gridHtml();
 
@@ -422,11 +460,16 @@ var SCREENSHOT = {
     return html;
   }
 
-  // Switch between old and new scoring: everything entered is cleared
-  // (the title box is kept) and the tables are rebuilt.
-  function switchScoring(newScoring) {
-    if (newScoring === scoring) return;
-    scoring = newScoring;
+  // Change either switch (old/new scoring, men's/women's): everything entered
+  // is cleared (the title box is kept) and the tables are rebuilt.
+  function changeSwitch(name, value) {
+    if (name === "scoring") {
+      if (value === scoring) return;
+      scoring = value;
+    } else {
+      if (value === category) return;
+      category = value;
+    }
     ENTRY_COLUMNS.forEach(function (col) { selected[col.id] = {}; });
     grid.innerHTML = gridHtml();
     update();
@@ -434,10 +477,15 @@ var SCREENSHOT = {
 
   /* ---------- clicking a button ---------- */
 
+  // The switches (which may sit outside the calculator, in the intro).
+  switches.forEach(function (option) {
+    option.addEventListener("click", function () {
+      changeSwitch(option.dataset.switch, option.dataset.value);
+    });
+  });
+
   root.addEventListener("click", function (event) {
     if (event.target.closest(".pent-save")) { saveImage(); return; }
-    var option = event.target.closest(".pent-switch-option");
-    if (option) { switchScoring(option.dataset.scoring); return; }
     var btn = event.target.closest(".pent-dot");
     if (!btn) return;
     var col = btn.dataset.col, id = btn.dataset.discipline, key = btn.dataset.value;
@@ -494,20 +542,31 @@ var SCREENSHOT = {
   /* ---------- recalculate totals and highlights ---------- */
 
   function update() {
-    // Old/new scoring switch.
-    root.querySelectorAll(".pent-switch-option").forEach(function (option) {
-      option.setAttribute("aria-pressed", option.dataset.scoring === scoring ? "true" : "false");
+    // Switches: highlight the chosen option of each.
+    switches.forEach(function (option) {
+      var current = option.dataset.switch === "scoring" ? scoring : category;
+      option.setAttribute("aria-pressed", option.dataset.value === current ? "true" : "false");
     });
 
-    // Standards boxes.
-    standards.forEach(function (s) {
-      document.getElementById("pent-standard-" + s.id).textContent = s.points();
-    });
+    // Standards boxes, highest points at the top.
+    var sorted = standards.slice().sort(function (a, b) { return b.points() - a.points(); });
+    document.getElementById("pent-standards").innerHTML = sorted.map(function (s) {
+      return '<div class="pent-box pent-box-' + s.id + '"><div class="pent-box-label">' + s.label +
+             '</div><div class="pent-box-value">' + s.points() + '</div></div>';
+    }).join("");
 
     // Text above the calculator (in _pages/pentathlon.md): anything marked
-    // data-pent-scoring="old" or "new" is shown only for that scoring.
+    // data-pent-scoring="old" or "new" is shown only for that scoring, and
+    // data-pent-standard="fullBlue" / "halfBlue" is filled with that standard,
+    // and data-pent-category with "Men's" or "Women's".
     document.querySelectorAll("[data-pent-scoring]").forEach(function (el) {
       el.hidden = el.dataset.pentScoring !== scoring;
+    });
+    document.querySelectorAll("[data-pent-category]").forEach(function (el) {
+      el.textContent = category === "women" ? CATEGORY_SWITCH.womenLabel : CATEGORY_SWITCH.menLabel;
+    });
+    document.querySelectorAll("[data-pent-standard]").forEach(function (el) {
+      el.textContent = STANDARDS[el.dataset.pentStandard][category][scoring].toLocaleString("en-GB");
     });
 
     // Own-entry rows: points, or the error text and format help.
